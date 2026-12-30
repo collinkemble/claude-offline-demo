@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude</title>
+<link rel="icon" href="__FAVICON__">
+<style>
+  :root{
+    --bg:#FAF9F5;--sb:#F3F1EA;--card:#fff;--bub:#F0EEE6;--hov:rgba(31,30,29,.06);
+    --ink:#141413;--ink2:#3D3D3A;--mute:#73726C;--faint:#9C9A92;--line:rgba(31,30,29,.13);--line2:rgba(31,30,29,.08);
+    --clay:#D97757;--accent:#C6613F;
+    --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    --serif:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  body.no-anim *{animation:none!important;transition:none!important}
+  .kb-press{box-shadow:0 0 0 3px rgba(198,97,63,.35)!important;transition:box-shadow .12s}
+  body.kb-mode > *{pointer-events:none!important}
+
+  .app{display:flex;height:100vh}
+  /* ---------- sidebar ---------- */
+  .sb{width:288px;flex:none;background:var(--sb);border-right:1px solid var(--line2);display:flex;flex-direction:column;padding:0 8px}
+  .sb-top{height:52px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px}
+  .lights{display:flex;gap:8px}.lights i{width:12px;height:12px;border-radius:50%;background:#FF5F57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+  .lights i:nth-child(2){background:#FEBC2E}.lights i:nth-child(3){background:#28C840}
+  .sb-top .tbtn{margin-left:14px;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--mute)}
+  .sb-top .tbtn:hover{background:var(--hov)}
+  .sb-top .sp{flex:1}
+  .wm{font-family:var(--serif);font-size:21px;font-weight:500;letter-spacing:-.2px;padding:4px 10px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}
+  .nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;font-size:14px;color:var(--ink2);cursor:pointer;text-decoration:none}
+  .nav a:hover{background:var(--hov)}
+  .nav a.new{color:var(--accent);font-weight:500}
+  .nav a.new .plus{width:24px;height:24px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;margin-left:-2px}
+  .nav a.new .plus svg{width:14px;height:14px;stroke-width:2.4}
+  .sb-h{font-size:12px;color:var(--mute);padding:18px 10px 6px;font-weight:500}
+  .rec{flex:1;overflow:auto;min-height:0}
+  .rec a{display:block;height:32px;line-height:32px;padding:0 10px;border-radius:8px;font-size:13.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .rec a:hover{background:var(--hov)}
+  .rec a.on{background:rgba(31,30,29,.08);color:var(--ink)}
+  .rec a.newrec{animation:recIn .45s ease both}
+  @keyframes recIn{from{opacity:0;transform:translateY(-6px)}}
+  .me-row{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:8px 8px;border-radius:10px;cursor:pointer}
+  .me-row:hover{background:var(--hov)}
+  .av{width:32px;height:32px;border-radius:50%;background:#3A3A36;color:#F5F4EE;font-size:12.5px;font-weight:600;display:grid;place-items:center;flex:none}
+  .me-row b{display:block;font-size:13.5px;font-weight:500}.me-row span{font-size:12px;color:var(--mute)}
+  .me-row svg{margin-left:auto;color:var(--mute)}
+
+  /* ---------- main ---------- */
+  .main{flex:1;min-width:0;display:flex;position:relative}
+  .chatcol{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+  .hdr{height:52px;flex:none;display:flex;align-items:center;padding:0 16px 0 20px;gap:8px}
+  .hdr .title{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2);padding:5px 8px;border-radius:8px;cursor:pointer;opacity:0;transition:opacity .4s}
+  .hdr .title.show{opacity:1}
+  .hdr .title:hover{background:var(--hov)}
+  .hdr .sp{flex:1}
+  .share{height:32px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:500;color:var(--ink2);opacity:0;transition:opacity .4s}
+  .share.show{opacity:1}
+
+  .thread{flex:1;overflow-y:auto;min-height:0}
+  .col{max-width:740px;margin:0 auto;padding:8px 28px 40px}
+  .home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px 9vh}
+  .greet{display:flex;align-items:center;gap:14px;font-family:var(--serif);font-size:40px;font-weight:400;letter-spacing:-.6px;color:var(--ink2);margin-bottom:28px}
+  .greet .spark{width:38px;height:38px}
+  .home .cslot{width:100%;max-width:680px}
+  .chips{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .chips span{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:9px;font-size:13.5px;color:var(--ink2);background:var(--bg)}
+  .chips svg{width:15px;height:15px}
+  .dock{flex:none;padding:0 28px 14px}
+  .dock .cslot{max-width:740px;margin:0 auto;padding:0}
+  .disc{text-align:center;font-size:11.5px;color:var(--faint);margin-top:8px}
+  .chatmode .home{display:none}
+  body:not(.chatmode) .thread,body:not(.chatmode) .dock{display:none}
+
+  /* composer */
+  .comp{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.035),0 0 0 .5px rgba(0,0,0,.02);padding:14px 14px 10px 16px;position:relative;transition:box-shadow .2s,border-color .2s}
+  .comp:focus-within{border-color:rgba(31,30,29,.22);box-shadow:0 4px 24px rgba(0,0,0,.06)}
+  #ask{width:100%;border:0;outline:0;resize:none;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:transparent;min-height:26px;max-height:200px;padding:0;margin:0 0 10px;display:block;caret-color:var(--accent)}
+  #ask::placeholder{color:var(--faint)}
+  .crow{display:flex;align-items:center;gap:6px}
+  .cbtn{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2);position:relative}
+  .cbtn:hover{background:var(--hov)}
+  .cbtn.on{background:#F5F4EE}
+  .cbtn .badge{position:absolute;right:-4px;top:-4px;min-width:15px;height:15px;border-radius:8px;background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;padding:0 3px;border:1.5px solid #fff}
+  .crow .sp{flex:1}
+  .model{display:flex;align-items:center;gap:4px;font-size:13.5px;color:var(--ink2);padding:6px 8px;border-radius:8px;cursor:pointer}
+  .model:hover{background:var(--hov)}
+  .model svg{width:14px;height:14px}
+  #send{width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;opacity:.45;transition:opacity .15s}
+  #send.ready{opacity:1}
+  #send svg{width:16px;height:16px;stroke-width:2.2}
+
+  /* tools menu */
+  .menu{position:absolute;left:44px;bottom:calc(100% - 46px);width:330px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.12);padding:6px;z-index:20;transform-origin:20px 100%;animation:menuIn .18s ease both}
+  .home .menu{bottom:auto;top:calc(100% - 40px);transform-origin:20px 0}
+  @keyframes menuIn{from{opacity:0;transform:scale(.97) translateY(4px)}}
+  .mi{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:9px;font-size:14px;color:var(--ink2)}
+  .mi:hover{background:var(--hov)}
+  .mi .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;flex:none;overflow:hidden}
+  .mi .ic img{width:20px;height:20px;object-fit:contain}
+  .mi .nm{flex:1}
+  .mi .sub{font-size:12px;color:var(--mute);margin-right:4px}
+  .tg{width:30px;height:18px;border-radius:9px;background:#D6D4CC;position:relative;flex:none;transition:background .2s}
+  .tg::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .2s}
+  .tg.on{background:#2C84DB}.tg.on::after{left:14px}
+  .msep{height:1px;background:var(--line2);margin:5px 6px}
+  .mlab{font-size:11.5px;color:var(--mute);padding:6px 10px 2px}
+
+  /* ---------- messages ---------- */
+  .turn{margin-top:22px}
+  .ub{display:flex;justify-content:flex-end;margin:6px 0 22px}
+  .ub div{max-width:82%;background:var(--bub);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.55;color:var(--ink)}
+  .ab{font-family:var(--serif);font-size:16.5px;line-height:1.65;color:var(--ink)}
+  .ab p{margin:0 0 14px}
+  .ab h3{font-family:var(--serif);font-size:17.5px;font-weight:600;margin:22px 0 8px}
+  .ab ul,.ab ol{margin:0 0 14px;padding-left:24px}
+  .ab li{margin:4px 0;padding-left:4px}
+  .ab b{font-weight:600}
+  .ab table{border-collapse:collapse;width:100%;margin:6px 0 18px;font-family:var(--sans);font-size:14px;line-height:1.45}
+  .ab th{text-align:left;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--line);padding:8px 12px 8px 0}
+  .ab td{border-bottom:1px solid var(--line2);padding:9px 12px 9px 0;vertical-align:top}
+  .ab td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ab blockquote{margin:0 0 16px;padding:2px 0 2px 16px;border-left:3px solid #DDD9CE;color:var(--ink2);font-style:italic}
+  .ab code{font-family:var(--mono);font-size:13.5px;background:#EFEDE5;border-radius:5px;padding:1px 5px}
+  .ok{color:#2F8F4E;font-weight:600}
+  .ab .tx{animation:fadeIn .25s ease both}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes upIn{from{opacity:0;transform:translateY(8px)}}
+  .anim-in{animation:upIn .35s ease both}
+
+  /* tool calls */
+  .tools{margin:4px 0 16px;display:flex;flex-direction:column;gap:6px;font-family:var(--sans)}
+  .tool{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+  .tool-h{display:flex;align-items:center;gap:9px;width:100%;height:38px;padding:0 12px;text-align:left;font-size:13.5px;color:var(--ink2)}
+  .tool-h:hover{background:var(--hov)}
+  .tool-h img{width:18px;height:18px;object-fit:contain;border-radius:4px;flex:none}
+  .tool-h .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tool-h .tn em{font-style:normal;color:var(--mute)}
+  .tool-h .tn b{font-weight:500;font-family:var(--mono);font-size:12.8px;color:var(--ink)}
+  .tool-h .chev{color:var(--mute);transition:transform .2s;width:16px;height:16px}
+  .tool.open .tool-h .chev{transform:rotate(90deg)}
+  .tool.run .tool-h .tn{background:linear-gradient(90deg,var(--mute) 0%,var(--mute) 40%,#C9C6BC 50%,var(--mute) 60%,var(--mute) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.3s linear infinite}
+  .tool.run .tool-h .tn b,.tool.run .tool-h .tn em{color:transparent}
+  @keyframes shim{from{background-position:100% 0}to{background-position:-150% 0}}
+  .tool .spin{width:14px;height:14px;border-radius:50%;border:2px solid #DDD9CE;border-top-color:var(--clay);animation:rot .8s linear infinite;flex:none}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .tool:not(.run) .spin{display:none}
+  .tool-b{display:none;border-top:1px solid var(--line2);padding:10px 12px 12px;background:#FCFBF8}
+  .tool.open .tool-b{display:block}
+  .tool-b .lb{font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 6px}
+  .tool-b pre{margin:0 0 10px;font-family:var(--mono);font-size:12px;line-height:1.55;background:#F3F1EA;border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;color:#3D3D3A;max-height:260px;overflow:auto}
+  .tool-b pre .k{color:#9A4A2B}.tool-b pre .s{color:#2D6A4F}.tool-b pre .n{color:#2C5BA0}
+  .skill .tool-h .sk{width:18px;height:18px;border-radius:4px;background:#EFE6DA;display:grid;place-items:center;color:var(--accent)}
+  .skill .tool-h .sk svg{width:13px;height:13px}
+
+  /* artifact card */
+  .acard{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:4px 0 18px;cursor:pointer;font-family:var(--sans);max-width:460px;transition:border-color .15s,box-shadow .15s}
+  .acard:hover{border-color:rgba(31,30,29,.25);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .acard .aic{width:46px;height:56px;border-radius:7px;background:#F3F1EA;border:1px solid var(--line2);display:grid;place-items:center;color:var(--mute);flex:none}
+  .acard b{display:block;font-size:14.5px;font-weight:500}
+  .acard span{font-size:12.5px;color:var(--mute)}
+  .acard.gen span{background:linear-gradient(90deg,var(--mute) 40%,#D0CDC4 50%,var(--mute) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.3s linear infinite}
+
+  .acts{display:flex;align-items:center;gap:2px;margin:-4px 0 0 -6px;color:var(--mute)}
+  .acts button{width:30px;height:30px;border-radius:7px;display:grid;place-items:center}
+  .acts button:hover{background:var(--hov)}
+  .acts svg{width:16px;height:16px}
+  .tail{height:44px;display:flex;align-items:center}
+  .tail .spark{width:28px;height:28px}
+  .tail .spark.go{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(30deg) scale(.88)}}
+
+  /* ---------- artifact panel ---------- */
+  .art{width:0;flex:none;overflow:hidden;transition:width .42s cubic-bezier(.2,.8,.2,1)}
+  .art.open{width:min(54%,720px)}
+  .art-in{height:calc(100% - 22px);margin:10px 12px 12px 0;min-width:460px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.04)}
+  .art-h{height:52px;display:flex;align-items:center;gap:10px;padding:0 10px 0 16px;border-bottom:1px solid var(--line2);flex:none}
+  .art-h b{font-size:14px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc{display:flex;background:#F0EEE6;border-radius:8px;padding:2px}
+  .pc span{font-size:12.5px;padding:4px 10px;border-radius:6px;color:var(--mute)}
+  .pc span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .art-h .ib{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--mute)}
+  .art-h .ib:hover{background:var(--hov)}
+  .atabs{display:flex;gap:4px;padding:12px 20px 0;border-bottom:1px solid var(--line2);flex:none}
+  .atabs button{font-size:13.5px;padding:8px 12px 10px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .atabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+  .art-b{flex:1;overflow-y:auto;min-height:0}
+  .apane{padding:22px 26px 40px;animation:fadeIn .3s ease both}
+  .doc{font-family:var(--serif);font-size:15.5px;line-height:1.65;color:var(--ink)}
+  .doc h1{font-size:25px;font-weight:600;line-height:1.25;margin:0 0 4px;letter-spacing:-.2px}
+  .doc .meta{font-family:var(--sans);font-size:12.5px;color:var(--mute);margin-bottom:20px}
+  .doc h2{font-size:17px;font-weight:600;margin:22px 0 6px}
+  .doc p{margin:0 0 10px}
+  .doc ul{margin:0 0 10px;padding-left:22px}
+  .doc li{margin:3px 0}
+  .doc table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:13.5px;margin:6px 0 10px}
+  .doc th{text-align:left;font-weight:600;border-bottom:1px solid var(--line);padding:7px 10px 7px 0;color:var(--ink2)}
+  .doc td{border-bottom:1px solid var(--line2);padding:8px 10px 8px 0;vertical-align:top}
+  .src{font-family:var(--sans);font-size:11.5px;color:var(--mute);background:#F3F1EA;border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+
+  .emc{margin-bottom:26px}
+  .emc-h{font-family:var(--sans);display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .emc-h b{font-size:14px;font-weight:600}
+  .emc-h span{font-size:12.5px;color:var(--mute)}
+  .emc-s{font-family:var(--sans);font-size:13px;color:var(--ink2);margin-bottom:10px}
+  .emc-s i{font-style:normal;color:var(--mute);margin-right:6px}
+  .frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;position:relative}
+  .frame .scale{width:600px;transform-origin:0 0}
+
+  /* NTO email styles (shared with the Marketing Cloud demo) */
+  .me{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#222;background:#fff;padding-bottom:30px}
+  .me.cream{background:#f5eedc;padding:12px 12px 30px}
+  .me.navy{background:#0b1a3d}
+  .me-bar{background:#3b3b3b;color:#fff;text-align:center;font-size:12px;padding:11px;border-radius:5px 5px 0 0}
+  .me-bar span{color:#6cc8f2}
+  .me-logo{background:#fff;text-align:center;padding:20px 0 14px;border-bottom:4px solid #6cc5ec}
+  .me-logo img{height:44px}
+  .me-logo.dk{border-bottom-color:#0b1a3d}
+  .me-hero{height:260px;background:center/cover no-repeat}
+  .me-hero.tall{height:330px;position:relative}
+  .me-ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55));display:flex;flex-direction:column;justify-content:flex-end;padding:0 34px 34px}
+  .me-txt{background:#fff;text-align:center;padding:30px 40px 10px}
+  .me-eye{font-size:12px;font-weight:700;letter-spacing:.2em;color:#1b6ea0}
+  .me-eye.lt{color:#bfe6f8}.me-eye.lb{color:#6cc8f2}
+  .me-h1{margin:10px 0 12px;font-size:32px;line-height:1.15;font-weight:700;color:#0d1b3e}
+  .me-h1.lt{color:#fff}
+  .me-h2{font-size:22px;font-weight:700;color:#0d1b3e;padding-bottom:6px}
+  .me-txt p{margin:0;font-size:15.5px;line-height:1.7;color:#333}
+  .me-offer{background:#0b1a3d;color:#fff;text-align:center;padding:26px 20px 28px;border-top:20px solid #fff;border-left:40px solid #fff;border-right:40px solid #fff}
+  .me-offer .k{font-size:13px;font-weight:700;letter-spacing:.18em;color:#6cc8f2}
+  .me-offer .big{font-size:48px;font-weight:800;margin:6px 0}
+  .me-offer .sm{font-size:15px}.me-offer b{color:#6cc8f2}
+  .me-btn{display:inline-block;width:max-content;margin-top:16px;background:#6cc5ec;color:#0b1a3d;font-weight:800;font-size:14px;letter-spacing:.06em;padding:13px 28px;border-radius:4px}
+  .me-btn.lt{background:#fff}
+  .me-specs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;padding:8px 30px 24px;text-align:center}
+  .me-specs div{border-right:1px solid #e4e4e4;padding:6px 4px}.me-specs div:last-child{border:0}
+  .me-specs b{display:block;font-size:22px;color:#0d1b3e}.me-specs span{font-size:11px;letter-spacing:.12em;color:#666}
+  .me-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#fff;padding:6px 40px 20px}
+  .me-grid img{width:100%;aspect-ratio:1;object-fit:contain;background:#f6f6f4;display:block}
+  .me-grid b{display:block;font-size:13px;margin-top:8px;text-align:center}
+  .me-blk{text-align:center;color:#fff;padding:40px 40px 36px}
+  .me-cd{display:flex;justify-content:center;gap:14px;margin:6px 0 20px}
+  .me-cd span{width:84px;padding:12px 0 10px;border:1.5px solid #3a5a8a;border-radius:6px;font-size:11px;letter-spacing:.14em;color:#9fb0c8}
+  .me-cd b{display:block;font-size:34px;letter-spacing:0;color:#fff;margin-bottom:2px}
+  .me-code{display:inline-block;padding:9px 18px;border:1.5px dashed #6cc8f2;border-radius:4px;font-size:14px;letter-spacing:.08em}
+  .me-code b{color:#6cc8f2}
+  .me-blk .me-btn{display:block;margin:20px auto 0}
+  .me-ctr{text-align:center;background:#fff;padding:0 0 10px}
+
+  .phone{width:330px;margin:4px auto 0;border:10px solid #1d1d1f;border-radius:44px;background:#fff;padding:18px 14px 26px;font-family:-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .ph-top{text-align:center;font-size:12px;color:#8e8e93;margin-bottom:6px}
+  .ph-who{text-align:center;margin-bottom:14px}
+  .ph-who i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#0b2e4f;color:#fff;font-style:normal;font-weight:700;margin:0 auto 4px;font-size:15px}
+  .ph-who b{font-size:12px;font-weight:500;color:#111}
+  .ph-day{text-align:center;font-size:11px;color:#8e8e93;margin:12px 0 6px}
+  .ph-b{background:#E9E9EB;color:#111;border-radius:18px;padding:9px 13px;font-size:14.5px;line-height:1.38;max-width:86%}
+  .sms-meta{font-family:var(--sans);font-size:12px;color:var(--mute);text-align:center;margin-top:12px}
+
+  .dl{position:fixed;right:16px;bottom:16px;z-index:50;padding:10px 16px;border-radius:8px;background:#0176D3;color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sb">
+    <div class="sb-top"><div class="lights"><i></i><i></i><i></i></div>
+      <button class="tbtn" aria-label="Toggle sidebar"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
+      <span class="sp"></span>
+      <button class="tbtn" aria-label="Search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>
+    <div class="wm" data-go-step="0">Claude</div>
+    <nav class="nav">
+      <a class="new" data-go-step="0"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>New chat</a>
+      <a><svg class="i" viewBox="0 0 24 24"><path d="M5 18.5V7a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 19 7v6.5a2.5 2.5 0 0 1-2.5 2.5H8.5Z"/></svg>Chats</a>
+      <a><svg class="i" viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>Projects</a>
+      <a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="7.5" r="3.5"/><path d="m7.5 13.5 4 6.5h-8Z"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Artifacts</a>
+      <a><svg class="i" viewBox="0 0 24 24"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4"/></svg>Code</a>
+    </nav>
+    <div class="sb-h">Recents</div>
+    <div class="rec" id="rec">
+      <a class="on newrec" id="rec-new" hidden>Corvara running shoe launch plan</a>
+      <a>NRF booth talk track</a><a>Spring trail collection recap</a><a>Rewards tier email ideas</a><a>Holiday gift guide copy edits</a>
+      <a>Q1 paid social test plan</a><a>Store associate FAQ rewrite</a><a>Trail shoe size chart cleanup</a><a>Back to the Backcountry recap</a><a>Ambassador bio refresh</a>
+    </div>
+    <div class="me-row"><span class="av">CK</span><div><b>Collin Kemble</b><span>Max plan</span></div><svg class="i" viewBox="0 0 24 24"><path d="m8 10 4-4 4 4M8 14l4 4 4-4"/></svg></div>
+  </aside>
+
+  <div class="main">
+    <div class="chatcol">
+      <div class="hdr"><div class="title" id="title">Corvara running shoe launch plan <svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></div><span class="sp"></span><button class="share" id="share">Share</button></div>
+
+      <div class="home" id="home">
+        <div class="greet"><span class="spark"></span><span id="greet-t">Good afternoon, Collin</span></div>
+        <div class="cslot" id="slot-home">
+          <div class="comp" id="comp">
+            <textarea id="ask" rows="1" placeholder="How can I help you today?" spellcheck="false"></textarea>
+            <div class="crow">
+              <button class="cbtn" aria-label="Add files"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button class="cbtn" id="tools-btn" aria-label="Search and tools"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="badge">4</span></button>
+              <button class="cbtn" aria-label="Research"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
+              <span class="sp"></span>
+              <span class="model">Opus 4.5 <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+              <button id="send" aria-label="Send message"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            </div>
+            <div class="menu" id="menu" hidden>
+              <div class="mi"><span class="ic"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M5 19c3-1 4-3 5-6l5-5 3 3-5 5c-3 1-5 2-6 5Z"/></svg></span><span class="nm">Use style</span><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--mute)"><path d="m9 6 6 6-6 6"/></svg></div>
+              <div class="mi"><span class="ic"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg></span><span class="nm">Extended thinking</span><span class="tg"></span></div>
+              <div class="mi"><span class="ic"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5Z"/></svg></span><span class="nm">Web search</span><span class="tg on"></span></div>
+              <div class="msep"></div>
+              <div class="mlab">Connectors</div>
+              <div class="mi"><span class="ic"><img alt="" src="__MEDIA:ic-palmata.png__"></span><span class="nm">Palmata</span><span class="sub">6 tools</span><span class="tg on"></span></div>
+              <div class="mi"><span class="ic"><img alt="" src="__MEDIA:ic-contentful.png__"></span><span class="nm">Contentful</span><span class="sub">14 tools</span><span class="tg on"></span></div>
+              <div class="mi"><span class="ic"><img alt="" src="__MEDIA:ic-listen.png__"></span><span class="nm">Listen Labs</span><span class="sub">5 tools</span><span class="tg on"></span></div>
+              <div class="mi"><span class="ic"><img alt="" src="__MEDIA:ic-sf.png__"></span><span class="nm">Marketing Cloud Next</span><span class="sub">18 tools</span><span class="tg on"></span></div>
+              <div class="msep"></div>
+              <div class="mi"><span class="ic"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm">Manage connectors</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="chips">
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18Z"/></svg>Write</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M4 6.5 12 3l8 3.5-8 3.5Z"/><path d="M7 8v5c0 1.7 2.2 3 5 3s5-1.3 5-3V8"/></svg>Learn</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4"/></svg>Code</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M6 20V10l6-5 6 5v10h-4v-6h-4v6Z"/></svg>Life stuff</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M6.3 17.7l2.1-2.1M15.6 8.4l2.1-2.1"/></svg>Claude’s choice</span>
+        </div>
+      </div>
+
+      <div class="thread" id="thread"><div class="col" id="col"></div></div>
+      <div class="dock"><div class="cslot" id="slot-dock"></div><div class="disc">Claude can make mistakes. Please double-check responses.</div></div>
+    </div>
+
+    <aside class="art" id="art">
+      <div class="art-in">
+        <div class="art-h"><b>NTO Corvara Running Shoe Launch</b><div class="pc"><span class="on">Preview</span><span>Code</span></div>
+          <button class="ib" aria-label="Copy"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg></button>
+          <button class="ib" id="art-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="atabs"><button data-atab="brief" class="on">Brief</button><button data-atab="emails">Emails (3)</button><button data-atab="sms">SMS (2)</button></div>
+        <div class="art-b" id="art-b">
+          <div class="apane doc" data-apane="brief">
+            <h1>NTO Corvara Running Shoe Launch</h1>
+            <div class="meta">Campaign brief · Marketing Cloud Next · Status: Planned</div>
+            <h2>Objective</h2>
+            <p>Introduce the all-new Corvara running shoe and drive first purchases during launch week, in store and online.</p>
+            <h2>Audience</h2>
+            <p><b>Runners with recent running-category interest</b> — 427,251 contacts, refreshed daily.</p>
+            <h2>Offer</h2>
+            <p>15% off Corvara during launch week with code <b>CORVARA15</b>, in store or online.</p>
+            <h2>Key message</h2>
+            <ul><li>Lead line: “15% off the new Corvara during launch week” <span class="src">Listen Labs · 49% first choice</span></li>
+              <li>Supporting line: “Meet Corvara: your fastest miles start here” <span class="src">Listen Labs · 36%</span></li>
+              <li>A straight discount beats socks + points two to one with runners new to NTO <span class="src">Listen Labs · 61% vs 34%</span></li></ul>
+            <h2>Proof points</h2>
+            <ul><li>32/24 mm stack, 8 mm drop, 8.6 oz (244 g), ~45% energy return <span class="src">Palmata · publish measurable specs</span></li>
+              <li>Most consistent through the first 50–300 miles; built for daily training and long runs <span class="src">Palmata · durability gap</span></li></ul>
+            <h2>Channels and cadence</h2>
+            <table><tr><th>When</th><th>Channel</th><th>Message</th></tr>
+              <tr><td>Launch day</td><td>Email 1 + SMS 1</td><td>15% off the new Corvara during launch week</td></tr>
+              <tr><td>Day 3</td><td>Email 2</td><td>Meet Corvara: your fastest miles start here (non-openers)</td></tr>
+              <tr><td>Day 7</td><td>Email 3 + SMS 2</td><td>Last chance: launch week ends tonight</td></tr></table>
+            <h2>Goal and budget</h2>
+            <table><tr><th>Goal</th><td>$250,000 order revenue (KPI: Orders)</td></tr><tr><th>Message budget</th><td>$10,000</td></tr><tr><th>Duration</th><td>30 days</td></tr></table>
+          </div>
+          <div class="apane" data-apane="emails" hidden>
+            <div class="emc"><div class="emc-h"><b>Email 1 · Launch announcement</b><span>Launch day, 9:00 AM local</span></div>
+              <div class="emc-s"><i>Subject</i>15% off the new Corvara during launch week</div>
+              <div class="frame"><div class="scale"><div class="me cream"><div class="me-bar">Free shipping on orders over $75 &nbsp;|&nbsp; <span>View in browser</span></div><div class="me-logo"><img alt="Northern Trail Outfitters" src="__MEDIA:nto-logo.png__"></div><div class="me-hero" style="background-image:url(__MEDIA:em-hero1.jpg__)"></div>
+                <div class="me-txt"><div class="me-eye">INTRODUCING CORVARA</div><div class="me-h1">Your fastest miles start here,<br>{{FirstName}}</div><p>Meet Corvara, our all-new running shoe. A responsive foam midsole, a grippy outsole and a breathable knit upper carry you from your first mile to your fastest.</p></div>
+                <div class="me-offer"><div class="k">LAUNCH WEEK OFFER</div><div class="big">15% OFF</div><div class="sm">Use code <b>CORVARA15</b> in store or online</div><span class="me-btn">SHOP CORVARA</span></div></div></div></div></div>
+            <div class="emc"><div class="emc-h"><b>Email 2 · Meet Corvara</b><span>Day 3, non-openers of Email 1</span></div>
+              <div class="emc-s"><i>Subject</i>Meet Corvara: your fastest miles start here</div>
+              <div class="frame"><div class="scale"><div class="me cream"><div class="me-bar">Free shipping on orders over $75 &nbsp;|&nbsp; <span>View in browser</span></div><div class="me-logo"><img alt="Northern Trail Outfitters" src="__MEDIA:nto-logo.png__"></div>
+                <div class="me-hero tall" style="background-image:url(__MEDIA:em-hero2.jpg__)"><div class="me-ov"><div class="me-eye lt">BUILT FOR EVERY MILE</div><div class="me-h1 lt">Meet the<br>Corvara</div><span class="me-btn lt">SHOP CORVARA</span></div></div>
+                <div class="me-txt"><div class="me-h2">The numbers behind the ride</div></div>
+                <div class="me-specs"><div><b>32/24</b><span>MM STACK</span></div><div><b>8 mm</b><span>DROP</span></div><div><b>8.6 oz</b><span>WEIGHT</span></div><div><b>~45%</b><span>ENERGY RETURN</span></div></div>
+                <div class="me-ctr" style="padding-bottom:0"><div class="me-offer" style="border-top:0"><div class="k">LAUNCH WEEK</div><div class="big" style="font-size:38px">15% OFF</div><div class="sm">Code <b>CORVARA15</b></div></div></div></div></div></div></div>
+            <div class="emc"><div class="emc-h"><b>Email 3 · Last chance</b><span>Day 7, everyone who hasn’t purchased</span></div>
+              <div class="emc-s"><i>Subject</i>Last chance: 15% off Corvara ends tonight</div>
+              <div class="frame"><div class="scale"><div class="me navy"><div class="me-bar">Free shipping on orders over $75 &nbsp;|&nbsp; <span>View in browser</span></div><div class="me-logo dk"><img alt="Northern Trail Outfitters" src="__MEDIA:nto-logo.png__"></div>
+                <div class="me-blk"><div class="me-eye lb">LAST CHANCE</div><div class="me-h1 lt">Corvara launch week<br>ends tonight</div><div class="me-cd"><span><b>00</b>DAYS</span><span><b>11</b>HRS</span><span><b>42</b>MIN</span></div><div class="me-code">Code <b>CORVARA15</b></div><span class="me-btn">SHOP CORVARA</span></div>
+                <div class="me-hero" style="background-image:url(__MEDIA:em-hero3.jpg__)"></div></div></div></div></div>
+          </div>
+          <div class="apane" data-apane="sms" hidden>
+            <div class="phone"><div class="ph-top">9:41</div><div class="ph-who"><i>NTO</i><b>Northern Trail Outfitters</b></div>
+              <div class="ph-day">Launch day 10:00 AM</div>
+              <div class="ph-b">NTO: Corvara is here! Take 15% off our all-new running shoe during launch week with code CORVARA15. Shop: nto.co/corvara Reply STOP to opt out</div>
+              <div class="ph-day">Day 7 12:00 PM</div>
+              <div class="ph-b">NTO: Last day for 15% off Corvara. Use CORVARA15 online or in store before midnight. nto.co/corvara Reply STOP to opt out</div></div>
+            <div class="sms-meta">SMS 1 · 142 characters &nbsp;·&nbsp; SMS 2 · 121 characters &nbsp;·&nbsp; both fit in one segment</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const RAW = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- the spark mark ----------
+function spark() {
+  const n = 11, rays = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 3) * .05 - .3, L = 9.2 + ((i * 7) % 4) * .55;
+    rays.push(`<line x1="12" y1="12" x2="${(12 + Math.cos(a) * L).toFixed(2)}" y2="${(12 + Math.sin(a) * L).toFixed(2)}"/>`);
+  }
+  return `<svg viewBox="0 0 24 24" width="100%" height="100%" style="display:block"><g stroke="#D97757" stroke-width="2.5" stroke-linecap="round">${rays.join('')}</g></svg>`;
+}
+qa('.spark').forEach(s => s.innerHTML = spark());
+const hr = new Date().getHours();
+q('#greet-t').textContent = (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', Collin';
+
+// ---------- conversation ----------
+const IC = { palmata: '__MEDIA:ic-palmata.png__', contentful: '__MEDIA:ic-contentful.png__', listen: '__MEDIA:ic-listen.png__', sf: '__MEDIA:ic-sf.png__' };
+const SRV = { palmata: 'Palmata', contentful: 'Contentful', listen: 'Listen Labs', sf: 'Marketing Cloud Next' };
+const PROMPTS = [
+  "We’re about to launch our new line of running shoes, Corvara. What do we need to do?",
+  "Yes, go ahead and make those updates.",
+  "Yes, test the launch offer and the email subject lines.",
+  "Love it. Update all of our channels.",
+  "Yes, build the campaign."
+];
+const T = (s, n, i, o) => ({ s, n, i, o });
+const TURNS = [
+  [ { t: 'text', h: `<p>Congrats on the launch. A lot of runners now start shoe research by asking an AI assistant, so before we plan the promotion I’ll check how answer engines see NTO for running today. I’ll use Palmata for that.</p>` },
+    { t: 'tools', calls: [
+      T('palmata', 'list_reports', { organization: 'Northern Trail Outfitters (SF)' }, [{ id: 'rpt_8f21c', name: 'Northern Trail Outfitters', type: 'Advanced Report', last_run: '2026-09-30', prompts: 360, answer_engines: ['ChatGPT', 'Gemini', 'Perplexity', 'Google AI Overviews'] }]),
+      T('palmata', 'get_report_overview', { report_id: 'rpt_8f21c' }, { mentioned: 0.63, cited: 0.39, positive: 0.48, headline: 'NTO’s strongest path is a clearly bounded beginner and mixed-use shoe, but inaccessible product evidence leaves Cumulus and Tervus to win durability, progression, and performance decisions' }),
+      T('palmata', 'get_topic_insights', { report_id: 'rpt_8f21c', status: 'trailing', limit: 3 }, [{ topic: 'Long-Distance Training', leader: 'Cumulus', opportunity: 'High', actions: 6 }, { topic: 'Race-Day Footwear', mentioned: 0.67, sourced: 0.27, leader: 'Tervus', opportunity: 'High' }, { topic: 'Independent Reviews & Comparisons', leader: 'Velora', opportunity: 'High' }]),
+      T('palmata', 'list_actions', { report_id: 'rpt_8f21c', priority: 'high' }, [{ action: 'Publish measurable specifications on product pages', evidence: 'product-specification' }, { action: 'State the cushioning lifespan and intended-use limits', evidence: 'long-term-ownership' }, { action: 'Add long-run and race-day FAQs', evidence: 'general-guidance' }, { action: 'Add honest comparisons with Cumulus and Tervus', evidence: 'independent-testing' }])
+    ] },
+    { t: 'text', h: `<h3>How AI sees NTO for running</h3>
+<table><tr><th>Across 360 runner questions</th><th>NTO</th></tr><tr><td>Mentioned in the answer</td><td class="n">63%</td></tr><tr><td>Cited as a source</td><td class="n">39%</td></tr><tr><td>Positive perception</td><td class="n">48%</td></tr></table>
+<p>NTO gets mentioned, but it rarely gets recommended. Answer engines can’t find hard product evidence on our site, so for durability, distance and race-day questions they default to <b>Cumulus</b> and <b>Tervus</b>.</p>
+<h3>Where NTO trails</h3>
+<ul><li><b>Long-distance training:</b> Cumulus is treated as the dependable choice over high mileage.</li><li><b>Race-day footwear:</b> NTO is mentioned in 67% of answers but cited in only 27%. Tervus takes the recommendation.</li><li><b>Independent reviews:</b> Velora’s review footprint outweighs ours.</li></ul>
+<h3>What I’d change on the Corvara product page before launch</h3>
+<ol><li><b>Publish measurable specs:</b> 32/24 mm stack, 8 mm drop, 8.6 oz (244 g), about 45% energy return, 3/5 stiffness.</li><li><b>Be honest about durability:</b> most consistent through the first 50–300 miles, 250–400 miles total.</li><li><b>Add a long-run and race-day FAQ</b> that matches the questions runners actually ask.</li><li><b>Add a comparison section</b> against Cumulus and Tervus, with clear “choose Corvara if…” guidance.</li><li><b>Add product structured data</b> so the specs are machine-readable.</li></ol>
+<p>Want me to make these updates on northerntrailoutfitters.com through Contentful?</p>` } ],
+
+  [ { t: 'text', h: `<p>On it. I’ll find the Corvara product entry in Contentful and add what Palmata flagged.</p>` },
+    { t: 'tools', calls: [
+      T('contentful', 'search_entries', { space: 'NTO Web', content_type: 'product', query: 'Corvara' }, { total: 1, items: [{ id: '4Jk2CorvaraPDP', name: 'Corvara Running Shoe', status: 'published', version: 13 }] }),
+      T('contentful', 'get_entry', { entry_id: '4Jk2CorvaraPDP' }, { fields: { name: 'Corvara Running Shoe', description: 'The all-new Corvara running shoe…', images: 6, specs: null, faq: [], comparisons: null } }),
+      T('contentful', 'update_entry', { entry_id: '4Jk2CorvaraPDP', fields: { specs: { stack_mm: '32/24', drop_mm: 8, weight: '8.6 oz (244 g)', energy_return: '~45%', stiffness: '3/5' }, durability: 'Most consistent for the first 50–300 miles; 250–400 miles total', structured_data: 'schema.org/Product' } }, { id: '4Jk2CorvaraPDP', version: 14, status: 'changed' }),
+      T('contentful', 'create_entry', { content_type: 'faqGroup', fields: { title: 'Corvara FAQ', items: ['Can Corvara handle 10+ mile runs or marathon training?', 'Is Corvara a good race-day shoe?', 'How long does Corvara last?', 'Corvara vs Cumulus for high mileage', 'Corvara vs Tervus for marathon prep', 'Is Corvara right for heavier runners?'] } }, { id: '7Rt9CorvaraFAQ', items: 6, status: 'draft' }),
+      T('contentful', 'publish_entry', { entry_ids: ['4Jk2CorvaraPDP', '7Rt9CorvaraFAQ'], locales: ['en-US', 'fr-FR'] }, { published: 2, url: 'https://www.northerntrailoutfitters.com/corvara' })
+    ] },
+    { t: 'text', h: `<p>Done. The Corvara product page is updated and live:</p>
+<table><tr><th>Section</th><th>What changed</th></tr><tr><td>Specs</td><td>Stack, drop, weight, energy return and stiffness</td></tr><tr><td>Durability</td><td>Mileage window and intended use</td></tr><tr><td>FAQ</td><td>6 long-run, race-day and comparison questions</td></tr><tr><td>Structured data</td><td>Product schema, so answer engines can read the specs</td></tr><tr><td>Languages</td><td>English (US) and French (France)</td></tr></table>
+<p>I’ll recheck Palmata once answer engines recrawl the page, usually within one to two weeks.</p>
+<h3>Next: the launch offer</h3>
+<p>Before we put an offer on every channel, it’s worth testing what actually gets runners to buy. Want me to run a quick study with Listen Labs Twins on the offer and the email subject line?</p>` } ],
+
+  [ { t: 'text', h: `<p>Let’s test it. I’ll ask Listen Labs’ US Runner Twins. These are AI personas built from real runners’ research interviews. They aren’t NTO customers, so they react the way a new shopper would.</p>` },
+    { t: 'tools', calls: [
+      T('listen', 'list_twin_panels', { query: 'runners', country: 'US' }, [{ id: 'pnl_us_runners', name: 'US Runner Twins', twins: 300, source: 'research interviews' }]),
+      T('listen', 'ask_twins', { panel_id: 'pnl_us_runners', question: 'Which offer would make you more likely to buy the new Corvara running shoes at launch, and why? A: 15% off Corvara during launch week. B: free NTO Run Club socks with every pair, plus double points for NTO Rewards members.' }, { answered: 300, panel_fit: 291, results: { A: 0.61, B: 0.34, no_preference: 0.05 }, top_themes: ['Unfamiliar brand, so a discount lowers the risk', 'Socks feel like a nice extra, not a reason to buy', 'Loyalty users like the extras'] }),
+      T('listen', 'ask_twins', { panel_id: 'pnl_us_runners', question: 'Rank these three subject lines for the Corvara launch email.', options: ['15% off the new Corvara during launch week', 'Meet Corvara: your fastest miles start here', 'Built for every mile. Say hello to Corvara'] }, { answered: 300, first_choice: { '15% off the new Corvara during launch week': 0.49, 'Meet Corvara: your fastest miles start here': 0.36, 'Built for every mile. Say hello to Corvara': 0.15 } })
+    ] },
+    { t: 'text', h: `<h3>The discount wins, almost two to one</h3>
+<table><tr><th>Offer</th><th>Twins</th></tr><tr><td>A: 15% off during launch week</td><td class="n"><b>61%</b></td></tr><tr><td>B: free socks plus double points</td><td class="n">34%</td></tr><tr><td>No preference</td><td class="n">5%</td></tr></table>
+<p>The twins don’t know NTO, so a straight discount feels like the lower-risk way to try an unfamiliar shoe. The socks-and-points offer mostly appealed to twins who already use loyalty programs.</p>
+<blockquote>“I’ve never heard of Corvara, so it’s a gamble. I go through two pairs a year and I’m picky. A real discount in launch week would get me to try it.” — Jordan R., 34, Denver</blockquote>
+<h3>Subject lines</h3>
+<table><tr><th>#</th><th>Subject line</th><th>1st choice</th></tr><tr><td>1</td><td>15% off the new Corvara during launch week</td><td class="n"><b>49%</b></td></tr><tr><td>2</td><td>Meet Corvara: your fastest miles start here</td><td class="n">36%</td></tr><tr><td>3</td><td>Built for every mile. Say hello to Corvara</td><td class="n">15%</td></tr></table>
+<p><b>My recommendation:</b> lead everywhere with “15% off the new Corvara during launch week”, and keep “your fastest miles start here” as the supporting line.</p>
+<p>Want me to roll the offer and the new copy out to all of NTO’s digital properties through Contentful?</p>` } ],
+
+  [ { t: 'text', h: `<p>Updating every channel that pulls from the Corvara launch entries.</p>` },
+    { t: 'tools', calls: [
+      T('contentful', 'search_entries', { space: 'NTO Web', query: 'Corvara', content_types: ['banner', 'cta', 'emailTemplate', 'posPromo'] }, { total: 4, items: [{ id: '2bCorvaraBanner', name: 'Corvara Launch Banner', type: 'banner' }, { id: '5cCorvaraCTA', name: 'NTO | CTA — Corvara Launch Offer', type: 'cta' }, { id: '9eCorvaraEmail', name: 'Corvara Launch Email', type: 'emailTemplate' }, { id: '3pCorvaraPOS', name: 'POS Promo — Corvara', type: 'posPromo' }] }),
+      T('contentful', 'update_entry', { entry_id: '2bCorvaraBanner', locale: 'en-US', fields: { headline: 'Meet the Corvara', body: '15% off the new Corvara during launch week. Built for every mile.' } }, { version: 22, status: 'changed' }),
+      T('contentful', 'update_entry', { entry_id: '2bCorvaraBanner', locale: 'fr-FR', fields: { headline: 'Découvrez la Corvara', body: '15 % de réduction sur la nouvelle Corvara pendant la semaine de lancement. Conçue pour chaque kilomètre.' } }, { version: 23, status: 'changed' }),
+      T('contentful', 'update_entry', { entry_id: '9eCorvaraEmail', fields: { subject: '15% off the new Corvara during launch week', preheader: 'Meet Corvara: your fastest miles start here', offer_code: 'CORVARA15' } }, { version: 8, status: 'changed' }),
+      T('contentful', 'update_entry', { entry_id: '3pCorvaraPOS', fields: { label: 'LAUNCH WEEK', text: '15% off the new Corvara · code CORVARA15' } }, { version: 4, status: 'changed' }),
+      T('contentful', 'publish_entry', { entry_ids: ['2bCorvaraBanner', '5cCorvaraCTA', '9eCorvaraEmail', '3pCorvaraPOS'] }, { published: 4, delivered_to: ['web', 'mobile-web', 'ios-app', 'email', 'pos'], locales: ['en-US', 'fr-FR'] })
+    ] },
+    { t: 'text', h: `<h3>All channels are updated and live</h3>
+<table><tr><th>Channel</th><th>What customers see now</th><th>Status</th></tr>
+<tr><td>Website</td><td>Hero: “15% off the new Corvara during launch week”</td><td><span class="ok">✓</span> Published</td></tr>
+<tr><td>Mobile web</td><td>Same hero, mobile layout</td><td><span class="ok">✓</span> Published</td></tr>
+<tr><td>NTO app</td><td>Home banner with the launch offer</td><td><span class="ok">✓</span> Published</td></tr>
+<tr><td>Email</td><td>Subject: “15% off the new Corvara during launch week”</td><td><span class="ok">✓</span> Published</td></tr>
+<tr><td>Point of sale</td><td>Launch week promo strip with code CORVARA15</td><td><span class="ok">✓</span> Published</td></tr>
+<tr><td>French (France)</td><td>Translated hero and offer</td><td><span class="ok">✓</span> Published</td></tr></table>
+<p>Every channel reads from the same Contentful entries, so any later change will reach all of them at once.</p>
+<h3>Last step: the launch campaign</h3>
+<p>Want me to build it in Marketing Cloud? I’ll use our campaign brief skill to write the brief, then create the campaign, emails and SMS around the launch-week offer.</p>` } ],
+
+  [ { t: 'text', h: `<p>Building it now.</p>` },
+    { t: 'tools', calls: [
+      { skill: true, n: 'campaign-brief', i: { brand: 'Northern Trail Outfitters', inputs: ['Palmata findings', 'Listen Labs results', 'Contentful launch copy'] }, o: { sections: ['Objective', 'Audience', 'Offer', 'Key message', 'Proof points', 'Channels and cadence', 'Goal and budget'] } },
+      T('sf', 'create_campaign_brief', { name: 'NTO Corvara Running Shoe Launch', business_unit: 'Northern Trail Outfitters', objective: 'Drive first purchases of Corvara during launch week', offer: '15% off, code CORVARA15' }, { brief_id: '0Bf8Corvara01', status: 'Ready' }),
+      T('sf', 'search_segments', { query: 'running', status: 'Active' }, [{ id: '1sgRunners59f3', name: 'Runners with recent running-category interest', population: 427251, refresh: 'Daily' }]),
+      T('sf', 'create_campaign', { brief_id: '0Bf8Corvara01', segment_id: '1sgRunners59f3', channels: ['Email', 'SMS'], goal: { kpi: 'Order Revenue', target: 250000 }, message_budget: 10000, duration_days: 30 }, { campaign_id: '701Kc00000CorvLA', name: 'NTO Corvara Running Shoe Launch', status: 'Planned' }),
+      T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Launch announcement', subject: '15% off the new Corvara during launch week', send: 'Launch day 9:00 AM local' }, { email_id: 'em_corv_01', status: 'Draft' }),
+      T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Meet Corvara', subject: 'Meet Corvara: your fastest miles start here', send: 'Day 3', audience: 'Non-openers of Email 1' }, { email_id: 'em_corv_02', status: 'Draft' }),
+      T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Last chance', subject: 'Last chance: 15% off Corvara ends tonight', send: 'Day 7', audience: 'Not yet purchased' }, { email_id: 'em_corv_03', status: 'Draft' }),
+      T('sf', 'create_sms', { campaign_id: '701Kc00000CorvLA', messages: [{ send: 'Launch day 10:00 AM', chars: 142 }, { send: 'Day 7 12:00 PM', chars: 121 }] }, { sms_ids: ['sms_corv_01', 'sms_corv_02'], status: 'Draft' })
+    ] },
+    { t: 'artifact' },
+    { t: 'text', h: `<h3>Your launch campaign is ready for review</h3>
+<table><tr><th>Campaign</th><td>NTO Corvara Running Shoe Launch</td></tr><tr><th>Audience</th><td>427,251 runners with recent running-category interest</td></tr><tr><th>Goal</th><td>$250,000 order revenue</td></tr><tr><th>Budget</th><td>$10,000</td></tr><tr><th>Content</th><td>3 emails and 2 SMS over 30 days</td></tr></table>
+<ul><li><b>Launch day:</b> Email 1 and SMS 1 with the 15% launch-week offer</li><li><b>Day 3:</b> Email 2 to non-openers, with the specs from the product page</li><li><b>Day 7:</b> Email 3 and SMS 2, last chance</li></ul>
+<p>It’s saved as <b>Planned</b> in Marketing Cloud, so nothing sends until you approve it. Open the brief above to preview the emails and SMS.</p>` } ]
+];
+
+// ---------- rendering ----------
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function json(o) {
+  return esc(JSON.stringify(o, null, 2))
+    .replace(/(&quot;|")([^"\n]*?)\1(\s*:)/g, '<span class="k">"$2"</span>$3')
+    .replace(/:\s"([^"\n]*)"/g, ': <span class="s">"$1"</span>')
+    .replace(/^(\s*)"([^"\n]*)"(,?)$/gm, '$1<span class="s">"$2"</span>$3')
+    .replace(/:\s(-?[\d.]+)/g, ': <span class="n">$1</span>');
+}
+const CHEV = '<svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+function toolEl(c) {
+  const d = document.createElement('div');
+  d.className = 'tool' + (c.skill ? ' skill' : '');
+  const head = c.skill
+    ? `<span class="sk"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5L19 8v11.5H5Z"/><path d="M9 11h6M9 15h4"/></svg></span><span class="tn"><em>Using skill</em> <b>${c.n}</b></span>`
+    : `<img alt="" src="${IC[c.s]}"><span class="tn"><em>${SRV[c.s]}</em> <b>${c.n}</b></span>`;
+  d.innerHTML = `<button class="tool-h">${head}<span class="spin"></span>${CHEV}</button><div class="tool-b"><div class="lb">Request</div><pre>${json(c.i)}</pre><div class="lb">${c.skill ? 'Loaded' : 'Response'}</div><pre>${json(c.o)}</pre></div>`;
+  return d;
+}
+function artCard(gen) {
+  const d = document.createElement('div');
+  d.className = 'acard' + (gen ? ' gen' : ''); d.id = 'art-card';
+  d.innerHTML = `<span class="aic"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h8.5L18 7v13.5H6Z"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/></svg></span><div><b>NTO Corvara Running Shoe Launch</b><span>${gen ? 'Creating document…' : 'Document · Brief, 3 emails, 2 SMS · Click to open'}</span></div>`;
+  return d;
+}
+const ACTS = `<div class="acts"><button aria-label="Copy"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg></button><button aria-label="Good response"><svg class="i" viewBox="0 0 24 24"><path d="M7.5 10.5v9h-3v-9ZM7.5 10.5l4-7c1.4 0 2.3 1 2 2.4l-.8 3.6h5.6a2 2 0 0 1 2 2.4l-1.3 6.5a2 2 0 0 1-2 1.6H7.5"/></svg></button><button aria-label="Bad response"><svg class="i" viewBox="0 0 24 24"><path d="M7.5 13.5v-9h-3v9ZM7.5 13.5l4 7c1.4 0 2.3-1 2-2.4l-.8-3.6h5.6a2 2 0 0 0 2-2.4l-1.3-6.5a2 2 0 0 0-2-1.6H7.5"/></svg></button><button aria-label="Retry"><svg class="i" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/></svg></button></div>`;
+
+function turnShell(k) {
+  const t = document.createElement('div'); t.className = 'turn';
+  t.innerHTML = `<div class="ub"><div>${esc(PROMPTS[k])}</div></div><div class="ab"></div>`;
+  return t;
+}
+function fullTurn(k) {
+  const t = turnShell(k), ab = t.querySelector('.ab');
+  for (const b of TURNS[k]) {
+    if (b.t === 'text') { const d = document.createElement('div'); d.innerHTML = b.h; ab.append(d); }
+    else if (b.t === 'tools') { const w = document.createElement('div'); w.className = 'tools'; b.calls.forEach(c => w.append(toolEl(c))); ab.append(w); }
+    else if (b.t === 'artifact') ab.append(artCard(false));
+  }
+  ab.insertAdjacentHTML('beforeend', ACTS);
+  return t;
+}
+let DONE = 0;
+function tail(go) { let t = q('#tail'); if (!t) { t = document.createElement('div'); t.id = 'tail'; t.className = 'tail'; t.innerHTML = `<span class="spark"></span>`; t.firstChild.innerHTML = spark(); } q('#col').append(t); t.firstChild.classList.toggle('go', !!go); }
+function render(done) {
+  DONE = done;
+  document.body.classList.toggle('chatmode', done > 0);
+  (done > 0 ? q('#slot-dock') : q('#slot-home')).append(q('#comp'));
+  q('#ask').placeholder = done > 0 ? 'Reply to Claude…' : 'How can I help you today?';
+  const col = q('#col'); col.innerHTML = '';
+  for (let k = 0; k < done; k++) col.append(fullTurn(k));
+  if (done > 0) tail(false);
+  q('#title').classList.toggle('show', done > 0); q('#share').classList.toggle('show', done > 0);
+  q('#rec-new').hidden = done === 0;
+  qa('.rec a:not(#rec-new)').forEach(a => a.classList.toggle('on', false));
+  document.title = done > 0 ? 'Corvara running shoe launch plan - Claude' : 'Claude';
+}
+const thr = () => q('#thread');
+let pinned = true;
+thr().addEventListener('scroll', () => { const t = thr(); pinned = t.scrollHeight - t.scrollTop - t.clientHeight < 80; });
+function toBottom(force) { const t = thr(); if (force || pinned) t.scrollTop = t.scrollHeight; }
+
+// stream HTML token by token (tags are kept whole; the browser closes open tags)
+async function stream(el, html, alive) {
+  const toks = html.match(/<[^>]+>|[^<\s]+\s*|\s+/g) || [];
+  let k = 0;
+  while (k < toks.length) {
+    if (!alive()) return false;
+    k = Math.min(toks.length, k + 4);
+    el.innerHTML = toks.slice(0, k).join('');
+    toBottom(); await wait(18);
+  }
+  return true;
+}
+async function playTurn(k, alive) {
+  render(k);
+  if (k === 0) { q('#slot-dock').append(q('#comp')); q('#ask').placeholder = 'Reply to Claude…'; document.body.classList.add('chatmode'); q('.dock').classList.add('anim-in'); setTimeout(() => q('.dock').classList.remove('anim-in'), 400); }
+  const col = q('#col'), t = turnShell(k), ab = t.querySelector('.ab');
+  const oldTail = q('#tail'); if (oldTail) oldTail.remove();
+  t.querySelector('.ub').classList.add('anim-in'); col.append(t); tail(true); toBottom(true);
+  await wait(650); if (!alive()) return;
+  for (const b of TURNS[k]) {
+    if (b.t === 'text') {
+      const d = document.createElement('div'); ab.append(d); q('#col').append(q('#tail'));
+      if (!await stream(d, b.h, alive)) return;
+      await wait(250);
+    } else if (b.t === 'tools') {
+      const w = document.createElement('div'); w.className = 'tools'; ab.append(w);
+      for (const c of b.calls) {
+        const el = toolEl(c); el.classList.add('run', 'anim-in'); w.append(el); toBottom();
+        await wait(c.skill ? 900 : 650 + Math.random() * 450); if (!alive()) return;
+        el.classList.remove('run'); await wait(120);
+      }
+      await wait(250);
+    } else if (b.t === 'artifact') {
+      const c = artCard(true); c.classList.add('anim-in'); ab.append(c); toBottom();
+      await wait(1300); if (!alive()) return;
+      c.classList.remove('gen'); c.querySelector('span:last-child').textContent = 'Document · Brief, 3 emails, 2 SMS · Click to open';
+      await wait(250);
+    }
+    if (!alive()) return;
+  }
+  ab.insertAdjacentHTML('beforeend', ACTS); ab.lastElementChild.classList.add('anim-in');
+  tail(false); toBottom();
+  DONE = k + 1;
+  if (k === 0) { q('#title').classList.add('show'); q('#share').classList.add('show'); q('#rec-new').hidden = false; document.title = 'Corvara running shoe launch plan - Claude'; }
+}
+
+// ---------- menu + artifact ----------
+function menu(open) { q('#menu').hidden = !open; q('#tools-btn').classList.toggle('on', open); }
+function art(tab) {
+  q('#art').classList.toggle('open', !!tab);
+  if (tab) {
+    qa('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
+    qa('[data-apane]').forEach(p => p.hidden = p.dataset.apane !== tab);
+    q('#art-b').scrollTop = 0; setTimeout(fitFrames, 30); setTimeout(fitFrames, 460);
+  }
+}
+function fitFrames() { qa('.frame').forEach(f => { const s = f.firstElementChild, k = f.clientWidth / 600; if (!k) return; s.style.transform = `scale(${k})`; f.style.height = (s.offsetHeight * k) + 'px'; }); }
+addEventListener('resize', fitFrames);
+
+// ---------- typing (click the box, press any key; again to finish; → finishes too) ----------
+let typing = false, skipType = false;
+const typeStep = d => 2 + 2 * d, sendStep = d => 3 + 2 * d;
+function ready() { q('#send').classList.toggle('ready', !!q('#ask').value.trim()); }
+function grow() { const a = q('#ask'); a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; }
+function setAsk(v) { q('#ask').value = v; grow(); ready(); }
+async function typeAsk(alive = () => true) {
+  const el = q('#ask'), text = PROMPTS[DONE];
+  if (typing || !text || el.value === text) return;
+  menu(false);
+  typing = true; skipType = false; el.focus(); setAsk('');
+  for (const ch of text) {
+    if (!alive() || skipType) break;
+    el.value += ch; grow(); ready();
+    await wait(14 + Math.random() * 22 + (ch === ' ' ? 18 : 0));
+  }
+  if (alive() || skipType) setAsk(text);
+  typing = false;
+  if (STEP < typeStep(DONE)) STEP = typeStep(DONE);
+}
+function trySend() { if (!typing && q('#ask').value === PROMPTS[DONE]) { playStep(sendStep(DONE)); return true; } return false; }
+q('#ask').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); trySend(); return; }
+  if (e.key.startsWith('Arrow') || e.key === 'Tab' || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); if (typing) skipType = true; else typeAsk();
+});
+q('#ask').addEventListener('beforeinput', e => e.preventDefault());
+
+// ---------- steps ----------
+const STEPS = [
+  /* 0 */ { hash: '', set: () => { render(0); setAsk(''); menu(false); art(null); } },
+  /* 1 */ { hash: '#connectors', press: '#tools-btn', set: () => { render(0); setAsk(''); art(null); menu(true); } },
+];
+const SLUG = ['ai-visibility', 'site-updates', 'offer-test', 'all-channels', 'campaign'];
+for (let d = 0; d < 5; d++) {
+  STEPS.push({ hash: '#' + (d === 0 ? 'ask' : SLUG[d - 1] + '/reply'), press: '#ask', set: () => { menu(false); art(null); render(d); setAsk(PROMPTS[d]); toBottom(true); }, play: a => { menu(false); art(null); if (DONE !== d) render(d); toBottom(true); return typeAsk(a); } });
+  STEPS.push({ hash: '#' + SLUG[d], press: '#send', set: () => { menu(false); art(null); render(d + 1); setAsk(''); toBottom(true); }, play: a => { menu(false); art(null); setAsk(''); q('#ask').blur(); return playTurn(d, a); } });
+}
+for (const tab of ['brief', 'emails', 'sms']) STEPS.push({ hash: '#campaign/' + tab, press: tab === 'brief' ? '#art-card' : `[data-atab="${tab}"]`, set: () => { menu(false); if (DONE !== 5 || !q('#art-card')) { render(5); toBottom(true); } setAsk(''); art(tab); } });
+
+let STEP = 0, RUN = 0;
+function revealForClick(el) {
+  if (!el.offsetParent) return Promise.resolve();
+  let box = el.parentElement;
+  while (box && box !== document.body) { const o = getComputedStyle(box).overflowY; if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight) break; box = box.parentElement; }
+  if (!box || box === document.body) return Promise.resolve();
+  const r = el.getBoundingClientRect(), c = box.getBoundingClientRect();
+  if (r.top >= c.top + 4 && r.bottom <= c.bottom - 4) return Promise.resolve();
+  box.style.scrollBehavior = 'smooth'; box.scrollTop += r.top - c.top - 120;
+  return wait(500).then(() => box.style.scrollBehavior = '');
+}
+function setStep(i) { RUN++; if (typing) skipType = true; STEP = i; STEPS[i].set(); syncUrl(); }
+async function playStep(i) {
+  if (typing) skipType = true;
+  const my = ++RUN, alive = () => my === RUN, s = STEPS[i];
+  if (s.press) { const el = q(s.press); if (el) { await revealForClick(el); if (!alive()) return; el.classList.add('kb-press'); await wait(260); el.classList.remove('kb-press'); } }
+  if (!alive()) return;
+  STEP = i; syncUrl();
+  if (s.play) await s.play(alive); else s.set();
+}
+
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go-step]');
+  if (g) { const n = +g.dataset.goStep; n > STEP ? playStep(n) : setStep(n); return; }
+  const th = e.target.closest('.tool-h'); if (th) { th.parentElement.classList.toggle('open'); return; }
+  if (e.target.closest('#tools-btn')) { if (STEP === 0) playStep(1); else menu(q('#menu').hidden); return; }
+  if (e.target.closest('#menu')) { const tg = e.target.closest('.mi')?.querySelector('.tg'); if (tg) tg.classList.toggle('on'); return; }
+  if (!q('#menu').hidden && !e.target.closest('#menu')) menu(false);
+  if (e.target.closest('#send')) { trySend(); return; }
+  if (e.target.closest('#art-card')) { const n = STEPS.findIndex(s => s.hash === '#campaign/brief'); if (STEP < n) playStep(n); else art('brief'); return; }
+  const at = e.target.closest('[data-atab]'); if (at) { const n = STEPS.findIndex(s => s.hash === '#campaign/' + at.dataset.atab); n > STEP ? playStep(n) : (STEP = n, art(at.dataset.atab), syncUrl()); return; }
+  if (e.target.closest('#art-x')) { art(null); return; }
+  if (e.target.closest('#comp') && !typing) q('#ask').focus();
+});
+
+let mx = null, my0 = null;
+document.addEventListener('mousemove', e => {
+  if (mx !== null && Math.abs(e.clientX - mx) + Math.abs(e.clientY - my0) > 6) document.body.classList.remove('kb-mode');
+  mx = e.clientX; my0 = e.clientY;
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  e.preventDefault(); document.body.classList.add('kb-mode');
+  if (e.key === 'ArrowLeft' && document.activeElement && document.activeElement.id === 'ask') document.activeElement.blur();
+  if (e.key === 'ArrowRight') STEP >= STEPS.length - 1 ? setStep(0) : playStep(STEP + 1);
+  else if (STEP > 0) setStep(STEP - 1);
+});
+
+// ---------- URLs ----------
+let fromHistory = false;
+function syncUrl() { if (fromHistory) return; const want = STEPS[STEP].hash; if ((location.hash || '') !== want) history.pushState(null, '', want || location.pathname + location.search); }
+function applyUrl() { fromHistory = true; const n = STEPS.findIndex(s => s.hash === (location.hash || '')); setStep(n < 0 ? 0 : n); fromHistory = false; }
+addEventListener('popstate', applyUrl);
+
+document.body.classList.add('no-anim'); applyUrl();
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
+
+if (window.self !== window.top) {
+  const b = document.createElement('button'); b.className = 'dl'; b.textContent = 'Download demo file';
+  b.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([RAW], { type: 'text/html' })); a.download = 'claude-demo.html'; document.body.appendChild(a); a.click(); a.remove(); };
+  document.body.appendChild(b);
+}
+</script>
+</body>
+</html>

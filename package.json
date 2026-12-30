@@ -1,0 +1,13 @@
+{
+  "name": "claude-offline-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Click-through demo of the Claude desktop app connected to Palmata, Contentful, Listen Labs and Marketing Cloud Next MCP servers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}
