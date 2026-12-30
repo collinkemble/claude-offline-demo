@@ -22,7 +22,7 @@ A click-through demo of the Claude desktop app for Mac, rebuilt as real HTML/CSS
 | 9 | "Love it. Update all of our channels." | `#offer-test/reply` |
 | 10 | **Contentful** MCP pushes the offer to web, mobile, app, email, POS and French; confirms every channel | `#all-channels` |
 | 11 | "Yes, build the campaign." | `#all-channels/reply` |
-| 12 | Campaign brief skill + **Marketing Cloud Next** MCP: brief, segment (427,251), campaign ($250,000 goal, $10,000 budget), 3 emails, 2 SMS, and a document | `#campaign` |
+| 12 | Campaign brief skill + **Marketing Cloud Next** MCP: brief, segment (427,251), campaign ($250,000 goal, $10,000 budget), 3 emails, 2 SMS, then reads the saved emails and SMS back (get_email_content, get_sms_content) to build the preview document | `#campaign` |
 | 13–15 | The document opens in the side panel: Brief, Emails (3), SMS (2) tabs | `#campaign/brief`, `#campaign/emails`, `#campaign/sms` |
 
 Every tool call row can be clicked to show its request and response.

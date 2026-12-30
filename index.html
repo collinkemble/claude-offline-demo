@@ -500,13 +500,18 @@ const TURNS = [
       T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Launch announcement', subject: '15% off the new Corvara during launch week', send: 'Launch day 9:00 AM local' }, { email_id: 'em_corv_01', status: 'Draft' }),
       T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Meet Corvara', subject: 'Meet Corvara: your fastest miles start here', send: 'Day 3', audience: 'Non-openers of Email 1' }, { email_id: 'em_corv_02', status: 'Draft' }),
       T('sf', 'create_email', { campaign_id: '701Kc00000CorvLA', name: 'Corvara · Last chance', subject: 'Last chance: 15% off Corvara ends tonight', send: 'Day 7', audience: 'Not yet purchased' }, { email_id: 'em_corv_03', status: 'Draft' }),
-      T('sf', 'create_sms', { campaign_id: '701Kc00000CorvLA', messages: [{ send: 'Launch day 10:00 AM', chars: 142 }, { send: 'Day 7 12:00 PM', chars: 121 }] }, { sms_ids: ['sms_corv_01', 'sms_corv_02'], status: 'Draft' })
+      T('sf', 'create_sms', { campaign_id: '701Kc00000CorvLA', messages: [{ send: 'Launch day 10:00 AM', chars: 142 }, { send: 'Day 7 12:00 PM', chars: 121 }] }, { sms_ids: ['sms_corv_01', 'sms_corv_02'], status: 'Draft' }),
+      T('sf', 'get_email_content', { email_ids: ['em_corv_01', 'em_corv_02', 'em_corv_03'], include: ['subject', 'preheader', 'blocks', 'images'] }, { items: [
+        { email_id: 'em_corv_01', subject: '15% off the new Corvara during launch week', blocks: ['header', 'hero', 'richText', 'offer', 'button', 'footer'], images: ['https://cms.nto.com/media/corvara-track-hero.jpg'] },
+        { email_id: 'em_corv_02', subject: 'Meet Corvara: your fastest miles start here', blocks: ['header', 'hero', 'specs', 'offer', 'footer'], images: ['https://cms.nto.com/media/corvara-road-hero.jpg'] },
+        { email_id: 'em_corv_03', subject: 'Last chance: 15% off Corvara ends tonight', blocks: ['header', 'countdown', 'code', 'button', 'hero', 'footer'], images: ['https://cms.nto.com/media/corvara-runners-hero.jpg'] } ] }),
+      T('sf', 'get_sms_content', { sms_ids: ['sms_corv_01', 'sms_corv_02'] }, { items: [{ sms_id: 'sms_corv_01', segments: 1, chars: 142 }, { sms_id: 'sms_corv_02', segments: 1, chars: 121 }] })
     ] },
     { t: 'artifact' },
     { t: 'text', h: `<h3>Your launch campaign is ready for review</h3>
 <table><tr><th>Campaign</th><td>NTO Corvara Running Shoe Launch</td></tr><tr><th>Audience</th><td>427,251 runners with recent running-category interest</td></tr><tr><th>Goal</th><td>$250,000 order revenue</td></tr><tr><th>Budget</th><td>$10,000</td></tr><tr><th>Content</th><td>3 emails and 2 SMS over 30 days</td></tr></table>
 <ul><li><b>Launch day:</b> Email 1 and SMS 1 with the 15% launch-week offer</li><li><b>Day 3:</b> Email 2 to non-openers, with the specs from the product page</li><li><b>Day 7:</b> Email 3 and SMS 2, last chance</li></ul>
-<p>It’s saved as <b>Planned</b> in Marketing Cloud, so nothing sends until you approve it. Open the brief above to preview the emails and SMS.</p>` } ]
+<p>It’s saved as <b>Planned</b> in Marketing Cloud, so nothing sends until you approve it. I read the saved emails and SMS back from Marketing Cloud to build the previews in the document above, so they match what will send. Personalization like {{FirstName}} fills in at send time.</p>` } ]
 ];
 
 // ---------- rendering ----------
