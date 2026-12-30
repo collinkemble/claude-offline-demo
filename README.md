@@ -11,7 +11,7 @@ A click-through demo of the Claude desktop app for Mac, rebuilt as real HTML/CSS
 
 | # | Step | URL |
 |---|------|-----|
-| 1 | New chat home: "Good afternoon, Collin" | `/` |
+| 1 | New chat home: "Good afternoon, Aubrey" | `/` |
 | 2 | Search and tools menu: Palmata, Contentful, Listen Labs and Marketing Cloud Next connectors switched on | `#connectors` |
 | 3 | Marketer types: "We're about to launch our new line of running shoes, Corvara. What do we need to do?" | `#ask` |
 | 4 | Claude calls the **Palmata** MCP (list_reports, get_report_overview, get_topic_insights, list_actions): how AI sees NTO for running (63% mentioned, 39% cited, 48% positive), where it trails Cumulus/Tervus, and five product-page changes | `#ai-visibility` |
